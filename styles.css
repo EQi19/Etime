@@ -960,6 +960,18 @@ textarea {
   margin: 0 0 0.25rem;
 }
 
+.item__meta-edit__step {
+  display: block;
+}
+
+.item__meta-edit__summary {
+  margin: 0 0 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent2);
+  font-family: var(--mono);
+}
+
 /* 日期+时间输入横向排列 */
 .item__meta-edit__row {
   display: flex;
@@ -978,7 +990,7 @@ textarea {
   padding: 0.35rem 0.5rem;
 }
 
-/* 触摸设备：日期、时间上下排列；分步编辑器内输入全宽易点 */
+/* 触摸设备：日期、时间上下排列，避免时间被挤到视野外 */
 @media (pointer: coarse) {
   .item__meta-edit__row {
     flex-direction: column;
@@ -987,13 +999,6 @@ textarea {
 
   .item__meta-edit__input--date,
   .item__meta-edit__input--time {
-    width: 100%;
-    min-height: 2.85rem;
-    box-sizing: border-box;
-  }
-
-  .item__meta-edit--steps .item__meta-edit__input--date,
-  .item__meta-edit--steps .item__meta-edit__input--time {
     width: 100%;
     min-height: 2.85rem;
     box-sizing: border-box;
@@ -1019,33 +1024,6 @@ textarea {
   flex-shrink: 0;
   padding: 0.35rem 0.85rem;
   font-size: 0.85rem;
-}
-
-/* 手机：分步编辑日期 / 时间 */
-.item__meta-edit--steps .item__meta-edit__pane {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.item__meta-edit__step {
-  margin: 0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--accent2);
-}
-
-.item__meta-edit__btn-no-time {
-  align-self: flex-start;
-  margin-top: 0.15rem;
-  padding: 0.35rem 0.75rem;
-  font-size: 0.82rem;
-}
-
-.item__meta-edit__btn-no-time.is-active {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: rgba(110, 231, 183, 0.12);
 }
 
 /* =============================================================================

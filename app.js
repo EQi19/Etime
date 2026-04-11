@@ -669,27 +669,53 @@ function isCoarsePointer() {
   return typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
 }
 
+function formatMetaDateCN(iso) {
+  const [y, mo, da] = String(iso || "").split("-").map(Number);
+  if (!Number.isFinite(y) || !Number.isFinite(mo) || !Number.isFinite(da)) return iso || "";
+  return `${y}年${mo}月${da}日`;
+}
+
 /**
  * 桌面端：失焦到编辑器外则保存。
- * 触摸端：分两步——① 选日期后点「完成」→ ② 选时间或点「无时间」后再点「完成」才写入；避免 iOS 日期面板关闭时误保存。
+ * 手机：分两步——① 只选日期，点「完成」进入时间；② 选时间或点「无时间」，再点「完成」才保存。
  */
 function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
   el.addEventListener("dblclick", (e) => {
     e.preventDefault();
+    const wrap = document.createElement("div");
+    wrap.className = "item__meta-edit";
+    wrap.tabIndex = -1;
+    const dateIn = document.createElement("input");
+    dateIn.type = "date";
+    dateIn.className = "item__meta-edit__input item__meta-edit__input--date";
+    dateIn.value = item.dueDate || "";
+    const timeIn = document.createElement("input");
+    timeIn.type = "time";
+    timeIn.className = "item__meta-edit__input item__meta-edit__input--time";
+    timeIn.value = item.dueTime || "";
+
+    let cancelled = false;
+    let committed = false;
+
+    const commitFinal = (d, tStr) => {
+      if (cancelled || committed) return;
+      committed = true;
+      const dTrim = String(d || "").trim();
+      const tTrim = String(tStr || "").trim();
+      const patch = buildPatch(dTrim, tTrim || null);
+      patchListItem(storageKey, item.id, patch);
+      afterSave();
+    };
+
+    const cancelEdit = () => {
+      if (committed) return;
+      cancelled = true;
+      afterSave();
+    };
+
     const coarse = isCoarsePointer();
 
     if (!coarse) {
-      const wrap = document.createElement("div");
-      wrap.className = "item__meta-edit";
-      wrap.tabIndex = -1;
-      const dateIn = document.createElement("input");
-      dateIn.type = "date";
-      dateIn.className = "item__meta-edit__input item__meta-edit__input--date";
-      dateIn.value = item.dueDate || "";
-      const timeIn = document.createElement("input");
-      timeIn.type = "time";
-      timeIn.className = "item__meta-edit__input item__meta-edit__input--time";
-      timeIn.value = item.dueTime || "";
       const row = document.createElement("div");
       row.className = "item__meta-edit__row";
       row.appendChild(dateIn);
@@ -697,26 +723,16 @@ function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
       wrap.appendChild(row);
       el.replaceWith(wrap);
 
-      let cancelled = false;
-      let committed = false;
       const commit = () => {
-        if (cancelled || committed) return;
-        committed = true;
-        const d = String(dateIn.value || "").trim();
-        const t = String(timeIn.value || "").trim();
-        patchListItem(storageKey, item.id, buildPatch(d, t));
-        afterSave();
+        commitFinal(dateIn.value, timeIn.value);
       };
-      const cancelEdit = () => {
-        if (committed) return;
-        cancelled = true;
-        afterSave();
-      };
+
       wrap.addEventListener("focusout", (ev) => {
         if (cancelled || committed) return;
         if (wrap.contains(ev.relatedTarget)) return;
         commit();
       });
+
       wrap.addEventListener("keydown", (ev) => {
         if (ev.key === "Escape") {
           ev.preventDefault();
@@ -728,58 +744,28 @@ function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
           (ev.target).blur();
         }
       });
+
       dateIn.focus();
       return;
     }
 
-    /* ---------- 触摸：两步完成 ---------- */
-    const wrap = document.createElement("div");
-    wrap.className = "item__meta-edit item__meta-edit--steps";
-    wrap.tabIndex = -1;
+    /* —— 触摸：两步向导 —— */
+    let step = 1;
+    let dateValue = "";
 
-    const paneDate = document.createElement("div");
-    paneDate.className = "item__meta-edit__pane";
-    const step1 = document.createElement("p");
+    const step1 = document.createElement("div");
     step1.className = "item__meta-edit__step";
-    step1.textContent = "1. 选择日期";
-    const dateIn = document.createElement("input");
-    dateIn.type = "date";
-    dateIn.className = "item__meta-edit__input item__meta-edit__input--date";
-    dateIn.value = item.dueDate || "";
-    paneDate.appendChild(step1);
-    paneDate.appendChild(dateIn);
+    step1.appendChild(dateIn);
 
-    const paneTime = document.createElement("div");
-    paneTime.className = "item__meta-edit__pane";
-    paneTime.hidden = true;
-    const step2 = document.createElement("p");
-    step2.className = "item__meta-edit__step";
-    step2.textContent = "2. 选择时间";
-    const timeIn = document.createElement("input");
-    timeIn.type = "time";
-    timeIn.className = "item__meta-edit__input item__meta-edit__input--time";
-    const btnNoTime = document.createElement("button");
-    btnNoTime.type = "button";
-    btnNoTime.className = "btn btn--ghost item__meta-edit__btn-no-time";
-    btnNoTime.textContent = "无时间";
-    let noTime = false;
-    const syncNoTimeUi = () => {
-      btnNoTime.classList.toggle("is-active", noTime);
-      timeIn.disabled = noTime;
-      if (noTime) timeIn.value = "";
-    };
-    btnNoTime.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      noTime = !noTime;
-      syncNoTimeUi();
-    });
-    paneTime.appendChild(step2);
-    paneTime.appendChild(timeIn);
-    paneTime.appendChild(btnNoTime);
+    const step2 = document.createElement("div");
+    step2.className = "item__meta-edit__step is-hidden";
+    const dateSummary = document.createElement("p");
+    dateSummary.className = "item__meta-edit__summary";
+    step2.appendChild(dateSummary);
+    step2.appendChild(timeIn);
 
     const hint = document.createElement("p");
     hint.className = "item__meta-edit__hint";
-    hint.textContent = "第 1 步：在日历中选日期后点「完成」。";
 
     const actions = document.createElement("div");
     actions.className = "item__meta-edit__actions";
@@ -787,80 +773,104 @@ function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
     btnCancel.type = "button";
     btnCancel.className = "btn btn--ghost item__meta-edit__btn";
     btnCancel.textContent = "取消";
-    const btnDone = document.createElement("button");
-    btnDone.type = "button";
-    btnDone.className = "btn btn--primary item__meta-edit__btn";
-    btnDone.textContent = "完成";
+    const btnBack = document.createElement("button");
+    btnBack.type = "button";
+    btnBack.className = "btn btn--ghost item__meta-edit__btn";
+    btnBack.textContent = "上一步";
+    const btnNoTime = document.createElement("button");
+    btnNoTime.type = "button";
+    btnNoTime.className = "btn btn--ghost item__meta-edit__btn";
+    btnNoTime.textContent = "无时间";
+    const btnStep1Done = document.createElement("button");
+    btnStep1Done.type = "button";
+    btnStep1Done.className = "btn btn--primary item__meta-edit__btn";
+    btnStep1Done.textContent = "完成";
+    const btnStep2Done = document.createElement("button");
+    btnStep2Done.type = "button";
+    btnStep2Done.className = "btn btn--primary item__meta-edit__btn";
+    btnStep2Done.textContent = "完成";
 
     actions.appendChild(btnCancel);
-    actions.appendChild(btnDone);
-    wrap.appendChild(paneDate);
-    wrap.appendChild(paneTime);
+    actions.appendChild(btnBack);
+    actions.appendChild(btnNoTime);
+    actions.appendChild(btnStep1Done);
+    actions.appendChild(btnStep2Done);
+
+    wrap.appendChild(step1);
+    wrap.appendChild(step2);
     wrap.appendChild(hint);
     wrap.appendChild(actions);
     el.replaceWith(wrap);
 
-    let cancelled = false;
-    let committed = false;
-    let step = 1;
-    let savedDate = "";
-
-    const applyPatch = (d, t) => {
-      patchListItem(storageKey, item.id, buildPatch(d, t));
-    };
-
-    const finishAll = () => {
-      if (cancelled || committed) return;
-      committed = true;
-      const t = noTime ? "" : String(timeIn.value || "").trim();
-      applyPatch(savedDate, t);
-      afterSave();
-    };
-
-    const cancelEdit = () => {
-      if (committed) return;
-      cancelled = true;
-      afterSave();
-    };
-
-    const goStep2 = (d) => {
-      savedDate = d;
-      step = 2;
-      paneDate.hidden = true;
-      paneTime.hidden = false;
-      hint.textContent = "第 2 步：选时间后点「完成」；不需要时间请点「无时间」再点「完成」。";
-      const sameDay = item.dueDate === d;
-      if (sameDay && item.dueTime) {
-        timeIn.value = item.dueTime;
-        noTime = false;
+    function syncStepUI() {
+      if (step === 1) {
+        hint.textContent = "第 1 步：选好日期后点「完成」，进入时间。";
+        step1.classList.remove("is-hidden");
+        step2.classList.add("is-hidden");
+        btnBack.classList.add("is-hidden");
+        btnNoTime.classList.add("is-hidden");
+        btnStep2Done.classList.add("is-hidden");
+        btnStep1Done.classList.remove("is-hidden");
       } else {
-        timeIn.value = "";
-        noTime = true;
+        hint.textContent =
+          "第 2 步：选好时间后须再点「完成」才保存；不要时间可先点「无时间」，再点「完成」。";
+        dateSummary.textContent = `日期：${formatMetaDateCN(dateValue)}`;
+        step1.classList.add("is-hidden");
+        step2.classList.remove("is-hidden");
+        btnBack.classList.remove("is-hidden");
+        btnNoTime.classList.remove("is-hidden");
+        btnStep2Done.classList.remove("is-hidden");
+        btnStep1Done.classList.add("is-hidden");
       }
-      syncNoTimeUi();
-      timeIn.focus();
-    };
+    }
 
     btnCancel.addEventListener("click", (ev) => {
       ev.preventDefault();
       cancelEdit();
     });
 
-    btnDone.addEventListener("click", (ev) => {
+    btnBack.addEventListener("click", (ev) => {
       ev.preventDefault();
-      if (step === 1) {
-        const d = String(dateIn.value || "").trim();
-        if (!d) {
-          if (cancelled || committed) return;
-          committed = true;
-          applyPatch("", "");
-          afterSave();
-          return;
-        }
-        goStep2(d);
+      step = 1;
+      syncStepUI();
+    });
+
+    btnStep1Done.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      dateValue = String(dateIn.value || "").trim();
+      if (!dateValue) {
+        commitFinal("", null);
         return;
       }
-      finishAll();
+      step = 2;
+      syncStepUI();
+      setTimeout(() => {
+        try {
+          timeIn.focus();
+        } catch {
+          /* ignore */
+        }
+      }, 250);
+    });
+
+    btnNoTime.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      timeIn.value = "";
+      hint.textContent = "已设为无具体时间，请再点「完成」保存。";
+    });
+
+    btnStep2Done.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const t = String(timeIn.value || "").trim();
+      commitFinal(dateValue, t);
+    });
+
+    timeIn.addEventListener("input", () => {
+      if (step !== 2 || cancelled || committed) return;
+      if (timeIn.value) {
+        hint.textContent =
+          "第 2 步：选好时间后须再点「完成」才保存；不要时间可先点「无时间」，再点「完成」。";
+      }
     });
 
     wrap.addEventListener("keydown", (ev) => {
@@ -872,20 +882,21 @@ function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
       if (ev.key === "Enter") {
         if (ev.target === dateIn && step === 1) {
           ev.preventDefault();
-          btnDone.click();
+          btnStep1Done.click();
         } else if (ev.target === timeIn && step === 2) {
           ev.preventDefault();
-          btnDone.click();
+          btnStep2Done.click();
         }
       }
     });
 
+    syncStepUI();
     dateIn.focus();
   });
 }
 
 function bindEditableAssignmentMeta(el, storageKey, item, afterSave) {
-  el.title = "双击修改日期与时间（电脑：点空白保存；手机：先日期完成，再时间或「无时间」后完成）";
+  el.title = "双击修改日期与时间（电脑：点空白保存；手机：日期完成→时间完成）";
   mountDateTimeMetaEditor(el, storageKey, item, afterSave, (d, t) => {
     const patch = {};
     if (d) {
@@ -901,7 +912,7 @@ function bindEditableAssignmentMeta(el, storageKey, item, afterSave) {
 }
 
 function bindEditableExamMeta(el, storageKey, item, afterSave) {
-  el.title = "双击修改日期与时间（电脑：点空白保存；手机：先日期完成，再时间或「无时间」后完成）";
+  el.title = "双击修改日期与时间（电脑：点空白保存；手机：日期完成→时间完成）";
   mountDateTimeMetaEditor(el, storageKey, item, afterSave, (d, t) => {
     const patch = {};
     if (d) {

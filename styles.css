@@ -1,0 +1,745 @@
+/* =============================================================================
+   EqTime 全局样式表
+   说明：深色主题、作业列表面板、双栏主内容区（宽屏）
+   ============================================================================= */
+
+/* ---- CSS 变量：主题色与字体 ---- */
+:root {
+  /* 页面主背景色 */
+  --bg: #0c0f14;
+  /* 卡片/面板底色（较深） */
+  --surface: #141a24;
+  /* 卡片次级表面（略浅） */
+  --surface2: #1c2433;
+  /* 细边框颜色（半透明白） */
+  --border: rgba(255, 255, 255, 0.08);
+  /* 主文字颜色 */
+  --text: #e8ecf4;
+  /* 次要/说明文字 */
+  --muted: #8b95a8;
+  /* 强调色（青绿，用于时钟等） */
+  --accent: #6ee7b7;
+  /* 第二强调色（蓝紫） */
+  --accent2: #7c9cff;
+  /* 危险/删除色 */
+  --danger: #f87171;
+  /* 统一圆角半径 */
+  --radius: 14px;
+  /* 正文字体栈 */
+  --font: "DM Sans", system-ui, sans-serif;
+  /* 等宽字体（日期、周次标题等） */
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* 全局盒模型：宽度含 padding/border，避免布局抖动 */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 根元素：启用浏览器深色表单控件等 */
+html {
+  color-scheme: dark;
+}
+
+/* 页面主体：全高、渐变背景叠在底色上 */
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  /* 左上角、右上角径向高光 */
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(124, 156, 255, 0.18), transparent),
+    radial-gradient(900px 500px at 100% 0%, rgba(110, 231, 183, 0.12), transparent),
+    var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* 应用主容器：居中、最大宽度、内边距 */
+.app {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+/* 等宽数字/时间显示 */
+.mono {
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+}
+
+/* 次要说明文字样式 */
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* =============================================================================
+   顶栏 Hero：时钟 + 当前周设定
+   ============================================================================= */
+
+/* Hero 区域：默认单列网格 */
+.hero {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.75rem 1.5rem;
+  background: linear-gradient(145deg, var(--surface), var(--surface2));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 1.75rem;
+}
+
+/* 宽屏：左时钟、右侧周次，两列对齐 */
+@media (min-width: 720px) {
+  .hero {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+}
+
+/* 时钟区块：纵向排列 */
+.hero__clock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+/* 大号实时时钟 */
+#clock-time {
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 600;
+  color: var(--accent);
+  text-shadow: 0 0 40px rgba(110, 231, 183, 0.25);
+}
+
+/* 日期行 */
+.hero__date {
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+
+/* 周次区域：默认右对齐 */
+.hero__week {
+  text-align: right;
+}
+
+/* 窄屏：周次与设定改左对齐 */
+@media (max-width: 719px) {
+  .hero__week {
+    text-align: left;
+  }
+}
+
+/* 表单标签文字 */
+.field-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+/* 「当前第几周」输入行：横向 flex */
+.week-set-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* 周数数字框宽度 */
+.week-set-row input[type="number"] {
+  width: 70px;
+  text-align: center;
+}
+
+/* 通用输入框：数字、日期、时间、文本、多行 */
+input[type="number"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="text"],
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+}
+
+/* 多行文本：可纵向拉伸、最小高度 */
+textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+/* 基础按钮 */
+.btn {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+}
+
+/* 主操作按钮（渐变高亮） */
+.btn--primary {
+  background: linear-gradient(135deg, #4f7dff, #6ee7b7);
+  border: none;
+  color: #0a0e14;
+  font-weight: 600;
+}
+
+/* 幽灵按钮：透明底 */
+.btn--ghost {
+  background: transparent;
+}
+
+/* 小号按钮 */
+.btn--small {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.85rem;
+}
+
+/* 危险样式按钮（边框与字色偏红） */
+.btn--danger {
+  border-color: rgba(248, 113, 113, 0.35);
+  color: var(--danger);
+}
+
+/* 周次徽章行：与编辑按钮并排 */
+.hero__week-badge {
+  margin: 0.65rem 0 0;
+  font-size: 1.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* 周次数字强调色 */
+.hero__week-badge strong {
+  color: var(--accent2);
+}
+
+/* 隐藏周设定行 / 分数占比行（由 JS 切换） */
+.week-set-row.is-hidden,
+.assign-weight-row.is-hidden {
+  display: none;
+}
+
+/* 分数占比输入：限制最大宽度 */
+.assign-weight-row input[type="number"] {
+  width: 100%;
+  max-width: 140px;
+}
+
+/* 圆形「修改周数」小按钮 */
+.btn-edit {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+/* 编辑按钮悬停 */
+.btn-edit:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 隐藏编辑按钮（未设定周锚点时） */
+.btn-edit.is-hidden {
+  display: none;
+}
+
+/* =============================================================================
+   主内容双栏网格 + 面板
+   ============================================================================= */
+
+/* 主区域网格：默认单列（移动端） */
+.grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* 宽屏：双栏等分，两列并排 */
+@media (min-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+/* 卡片式面板容器 */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+/* 侧栏面板：略淡背景，与主列表区分 */
+.panel--aside {
+  background: rgba(28, 36, 51, 0.65);
+}
+
+/* 面板标题行：标题与「+」两端对齐 */
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 面板标题字号 */
+.panel__head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+/* =============================================================================
+   圆形添加按钮（+）
+   ============================================================================= */
+
+.btn-add {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--accent);
+  font-size: 1.4rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.3s, background 0.2s, border-color 0.2s;
+  flex-shrink: 0;
+}
+
+/* 添加按钮悬停：反色高亮 */
+.btn-add:hover {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+}
+
+/* 表单展开时：+ 旋转成 × 视觉 */
+.btn-add.open {
+  transform: rotate(45deg);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-add.open:hover {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--danger);
+}
+
+/* =============================================================================
+   折叠表单（默认收起，.visible 展开）
+   ============================================================================= */
+
+.item-form {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-height 0.4s ease, opacity 0.3s ease, margin 0.3s ease;
+  margin-top: 0;
+}
+
+/* 展开状态：显示表单项 */
+.item-form.visible {
+  max-height: 720px;
+  opacity: 1;
+  margin-top: 1rem;
+}
+
+/* 「指定具体时间」标签行 */
+.time-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 时间开关复选框强调色 */
+.time-toggle__cb {
+  accent-color: var(--accent2);
+}
+
+/* 截止时间输入：默认隐藏 */
+.due-input {
+  display: none;
+}
+
+/* 勾选后显示时间输入 */
+.due-input.show {
+  display: block;
+}
+
+/* =============================================================================
+   作业列表条目
+   ============================================================================= */
+
+/* 列表容器：去圆点、纵向间距 */
+.item-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+/* 单条作业卡片 */
+.item {
+  position: relative;
+  padding: 0.85rem 2.35rem 1rem 2.5rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* 右下角删除（×） */
+.item__delete {
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  width: 1.85rem;
+  height: 1.85rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--danger);
+  font-size: 1.45rem;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+
+.item__delete:hover {
+  background: rgba(248, 113, 113, 0.18);
+  color: #fca5a5;
+}
+
+/* 键盘聚焦可见轮廓 */
+.item__delete:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+/* 左侧完成勾选框 */
+.item__check {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.95rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* 标题行：左标题、右类型标签列 */
+.item__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+}
+
+/* 作业标题 */
+.item__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
+
+/* 右侧：类型 + 占比纵向排列 */
+.item__tag-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.12rem;
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+/* 类型标签基础 */
+.item__tag {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  align-self: center;
+}
+
+/* 在标签列内标签右对齐 */
+.item__tag-col .item__tag {
+  align-self: flex-end;
+}
+
+/* 分数占比文字（等宽小字） */
+.item__tag-weight {
+  font-size: 0.68rem;
+  font-weight: 600;
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+/* 各类型占比颜色与主标签一致 */
+.item__tag-weight--assignment {
+  color: #34d399;
+}
+
+.item__tag-weight--lab {
+  color: #60a5fa;
+}
+
+.item__tag-weight--quiz {
+  color: #f87171;
+}
+
+.item__tag-weight--exam {
+  color: #ef4444;
+}
+
+/* 未填占比时的占位样式 */
+.item__tag-weight--empty {
+  opacity: 0.55;
+  font-style: italic;
+  font-size: 0.62rem;
+}
+
+/* 双击编辑占比时的窄输入框 */
+.item__weight-inline {
+  max-width: 5.5rem;
+  width: 5.5rem;
+  margin: 0;
+  align-self: flex-end;
+  text-align: right;
+}
+
+/* QUIZ 类型标签 */
+.item__tag--quiz {
+  color: var(--danger);
+  text-transform: uppercase;
+}
+
+/* EXAM：大红、大写、加粗 */
+.item__tag--exam {
+  color: #ef4444;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+/* assignment 绿色小写 */
+.item__tag--assignment {
+  color: #34d399;
+  text-transform: lowercase;
+}
+
+/* lab 蓝色小写 */
+.item__tag--lab {
+  color: #60a5fa;
+  text-transform: lowercase;
+}
+
+/* 列表中的「第 N 周」分组标题 */
+.week-heading {
+  list-style: none;
+  margin: 0.35rem 0 0.15rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent2);
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--border);
+  background: rgba(124, 156, 255, 0.06);
+  border-radius: 8px;
+}
+
+/* 第一个周标题顶边距清零 */
+.week-heading:first-child {
+  margin-top: 0;
+}
+
+/* 表单中「类型」单选区域外层 */
+.kind-row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+/* 类型单选横向换行 */
+.kind-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+/* 单个单选项 */
+.kind-radios__opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.kind-radios__opt input {
+  accent-color: var(--accent2);
+}
+
+/* 作业说明正文 */
+.item__content {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+/* 截止日期元信息行 */
+.item__meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--accent2);
+  font-family: var(--mono);
+}
+
+/* 可双击编辑区域：手型光标 */
+.item__editable {
+  cursor: text;
+}
+
+/* 占位提示（无日期、无说明等） */
+.item__content--placeholder,
+.item__meta--placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+  font-style: italic;
+}
+
+/* 已完成：标题区、说明、日期变淡 */
+.item--done .item__head,
+.item--done .item__content,
+.item--done .item__meta {
+  opacity: 0.42;
+  color: var(--muted);
+}
+
+/* 编辑中内联控件保持清晰可读 */
+.item--done .item__inline-input,
+.item--done .item__inline-textarea,
+.item--done .item__meta-edit {
+  opacity: 1;
+  color: var(--text);
+}
+
+/* 已完成状态下各标签颜色（半透明） */
+.item--done .item__tag--quiz {
+  color: rgba(248, 113, 113, 0.55);
+}
+
+.item--done .item__tag--assignment {
+  color: rgba(52, 211, 153, 0.55);
+}
+
+.item--done .item__tag--lab {
+  color: rgba(96, 165, 250, 0.55);
+}
+
+.item--done .item__tag-weight--assignment {
+  color: rgba(52, 211, 153, 0.55);
+}
+
+.item--done .item__tag-weight--lab {
+  color: rgba(96, 165, 250, 0.55);
+}
+
+.item--done .item__tag-weight--quiz {
+  color: rgba(248, 113, 113, 0.55);
+}
+
+.item--done .item__tag-weight--exam {
+  color: rgba(239, 68, 68, 0.55);
+}
+
+.item--done .item__tag--exam {
+  color: rgba(239, 68, 68, 0.55);
+}
+
+/* 内联编辑：标题输入、说明多行 */
+.item__inline-input,
+.item__inline-textarea {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 0.35rem;
+  font: inherit;
+}
+
+/* 标题行内输入字号与字重 */
+.item__inline-input--title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.item__inline-textarea {
+  min-height: 4rem;
+  resize: vertical;
+}
+
+/* 编辑截止日期时的容器 */
+.item__meta-edit {
+  margin: 0 0 0.25rem;
+}
+
+/* 日期+时间输入横向排列 */
+.item__meta-edit__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* =============================================================================
+   页脚
+   ============================================================================= */
+
+.foot {
+  margin-top: 2rem;
+  text-align: center;
+}

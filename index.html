@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EqTime · 学期日程</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="hero__clock">
+        <span id="clock-time" class="mono">--:--:--</span>
+        <span id="clock-date" class="hero__date">Loading…</span>
+      </div>
+      <div class="hero__week">
+        <div class="week-set-row" id="week-set-row">
+          <label class="field-label" for="week-input">当前第几周</label>
+          <input type="number" id="week-input" min="0" max="30" placeholder="11" />
+          <button type="button" class="btn btn--ghost" id="week-save">设定</button>
+        </div>
+        <p class="hero__week-badge">
+          <strong id="school-week">第 ? 周</strong>
+          <button type="button" class="btn-edit" id="week-edit" title="修改周数">✎</button>
+        </p>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel" aria-labelledby="assignments-title">
+        <div class="panel__head">
+          <h2 id="assignments-title">作业与考试</h2>
+          <button type="button" class="btn-add" data-target="form-assignment" title="添加">+</button>
+        </div>
+        <form class="item-form" id="form-assignment">
+          <input type="text" name="title" placeholder="名称（必填）" required />
+          <label class="field-label" for="assign-week">第几周（选填，不填则按日期与顶部「当前第几周」锚点自动计算）</label>
+          <input type="number" name="week" id="assign-week" min="0" max="40" placeholder="留空则根据日期自动" />
+          <textarea name="content" rows="2" placeholder="具体要求（选填）"></textarea>
+          <div class="kind-row" role="group" aria-label="类型">
+            <span class="field-label">类型（选填）</span>
+            <div class="kind-radios">
+              <label class="kind-radios__opt"><input type="radio" name="kind" value="" checked /> 无</label>
+              <label class="kind-radios__opt"><input type="radio" name="kind" value="quiz" /> quiz</label>
+              <label class="kind-radios__opt"><input type="radio" name="kind" value="assignment" /> assignment</label>
+              <label class="kind-radios__opt"><input type="radio" name="kind" value="lab" /> lab</label>
+              <label class="kind-radios__opt"><input type="radio" name="kind" value="exam" /> exam</label>
+            </div>
+          </div>
+          <div class="assign-weight-row is-hidden" id="assign-weight-row">
+            <label class="field-label" for="assign-weight-pct">分数占比 %（选填）</label>
+            <input type="number" name="weight_pct" id="assign-weight-pct" min="0" max="100" step="0.1" placeholder="例：20" />
+          </div>
+          <label class="field-label" for="assign-due-date">日期（选填）</label>
+          <input type="date" name="due_date" id="assign-due-date" class="assign-due-date" />
+          <label class="time-toggle"><input type="checkbox" class="time-toggle__cb assign-time-cb" /> 指定具体时间</label>
+          <input type="time" name="due_time" class="due-input assign-due-time" />
+          <button type="submit" class="btn btn--primary">添加</button>
+        </form>
+        <ul class="item-list" id="list-assignment"></ul>
+      </section>
+      <aside class="panel panel--aside" aria-label="使用提示">
+        <div class="panel__head">
+          <h2>提示</h2>
+        </div>
+        <p class="muted">宽屏下为双栏布局：左侧管理作业与考试。点击「+」展开添加表单；双击标题、日期或占比可修改。数据仅存于本机浏览器。</p>
+      </aside>
+    </main>
+
+    <footer class="foot muted">
+      数据保存在本机浏览器（localStorage）。换浏览器或清除站点数据会丢失，重要内容请自行备份。
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

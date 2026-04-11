@@ -231,10 +231,159 @@ textarea {
   display: none;
 }
 
+/* 通用隐藏（自定义名称块、当前课程提示等） */
+.is-hidden {
+  display: none;
+}
+
 /* 分数占比输入：限制最大宽度 */
 .assign-weight-row input[type="number"] {
   width: 100%;
   max-width: 140px;
+}
+
+/* 作业表单：课程下拉、类型下拉 */
+.assign-course-select,
+.assign-kind-select {
+  width: 100%;
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  padding: 0.45rem 0.55rem;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.assign-custom-block {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.assign-course-label {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+/* 右侧：课程（与作业表单相同：默认收起，.item-form.visible 展开） */
+.course-form {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.course-form.item-form {
+  margin-top: 0;
+}
+
+.course-form.item-form.visible {
+  margin-top: 1rem;
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.course-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.course-list__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.5rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.course-list__name {
+  flex: 1;
+  min-width: 0;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.course-list__credits {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #facc15;
+}
+
+.course-list__delete {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--danger);
+  font-size: 1.25rem;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.course-list__delete:hover {
+  background: rgba(248, 113, 113, 0.15);
+}
+
+.course-list__input {
+  font: inherit;
+  font-size: 0.88rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  padding: 0.25rem 0.45rem;
+}
+
+.course-list__input--name {
+  flex: 1;
+  min-width: 0;
+}
+
+.course-list__input--credits {
+  width: 4.2rem;
+  text-align: right;
+}
+
+/* 课程栏下方：考试区块 */
+.panel-exams {
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.exam-item-list {
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exam-type-badge {
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+}
+
+.course-hint {
+  margin: 1rem 0 0;
+  font-size: 0.82rem;
 }
 
 /* 圆形「修改周数」小按钮 */
@@ -363,9 +512,9 @@ textarea {
   margin-top: 0;
 }
 
-/* 展开状态：显示表单项 */
+/* 展开状态：显示表单项（含考试表单字段较多） */
 .item-form.visible {
-  max-height: 720px;
+  max-height: 920px;
   opacity: 1;
   margin-top: 1rem;
 }
@@ -483,7 +632,7 @@ textarea {
   min-width: 0;
 }
 
-/* 右侧：类型 + 占比纵向排列 */
+/* 右侧：学分一行；类型与占比同一行 */
 .item__tag-col {
   display: flex;
   flex-direction: column;
@@ -491,6 +640,50 @@ textarea {
   gap: 0.12rem;
   flex-shrink: 0;
   align-self: flex-start;
+}
+
+.item__tag-row {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-self: flex-end;
+  max-width: 100%;
+}
+
+/* 学分（类型标签上方，黄色，仅数字） */
+.item__credits {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: #facc15;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  align-self: flex-end;
+}
+
+.item__credits-inline {
+  max-width: 4.5rem;
+  width: 4.5rem;
+  margin: 0;
+  align-self: flex-end;
+  text-align: right;
+}
+
+/* 列表内类型下拉（可改 quiz / assignment / lab / exam） */
+.item__kind-select {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.2rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  max-width: 11rem;
 }
 
 /* 类型标签基础 */
@@ -502,23 +695,37 @@ textarea {
   align-self: center;
 }
 
-/* 在标签列内标签右对齐 */
-.item__tag-col .item__tag {
-  align-self: flex-end;
+/* 类型与占比同一行内对齐 */
+.item__tag-row .item__tag {
+  align-self: baseline;
 }
 
-/* 分数占比文字（等宽小字） */
+/* 分数占比文字（等宽小字，与类型同行） */
 .item__tag-weight {
+  flex-shrink: 0;
   font-size: 0.68rem;
   font-weight: 600;
   font-family: var(--mono);
   letter-spacing: 0.02em;
   line-height: 1.2;
+  align-self: baseline;
 }
 
-/* 已填占比：非 exam 为白字；exam 与 EXAM 标签同色 */
+/* 已填占比：颜色与类型标签一致 */
 .item__tag-weight--plain {
   color: #ffffff;
+}
+
+.item__tag-weight--quiz {
+  color: #f472b6;
+}
+
+.item__tag-weight--assignment {
+  color: #34d399;
+}
+
+.item__tag-weight--lab {
+  color: #60a5fa;
 }
 
 .item__tag-weight--exam {
@@ -535,16 +742,17 @@ textarea {
 
 /* 双击编辑占比时的窄输入框 */
 .item__weight-inline {
+  flex-shrink: 0;
   max-width: 5.5rem;
   width: 5.5rem;
   margin: 0;
-  align-self: flex-end;
+  align-self: center;
   text-align: right;
 }
 
-/* QUIZ 类型标签 */
+/* QUIZ：大写、粉色 */
 .item__tag--quiz {
-  color: var(--danger);
+  color: #f472b6;
   text-transform: uppercase;
 }
 
@@ -586,6 +794,25 @@ textarea {
 
 /* 第一个周标题顶边距清零 */
 .week-heading:first-child {
+  margin-top: 0;
+}
+
+/* 考试列表：按自然月分组（无教学周） */
+.month-heading {
+  list-style: none;
+  margin: 0.5rem 0 0.15rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fbbf24;
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--border);
+  background: rgba(251, 191, 36, 0.08);
+  border-radius: 8px;
+}
+
+.exam-item-list .month-heading:first-child {
   margin-top: 0;
 }
 
@@ -664,7 +891,7 @@ textarea {
 
 /* 已完成状态下各标签颜色（半透明） */
 .item--done .item__tag--quiz {
-  color: rgba(248, 113, 113, 0.55);
+  color: rgba(244, 114, 182, 0.55);
 }
 
 .item--done .item__tag--assignment {
@@ -679,12 +906,33 @@ textarea {
   color: rgba(255, 255, 255, 0.45);
 }
 
+.item--done .item__tag-weight--quiz {
+  color: rgba(244, 114, 182, 0.55);
+}
+
+.item--done .item__tag-weight--assignment {
+  color: rgba(52, 211, 153, 0.55);
+}
+
+.item--done .item__tag-weight--lab {
+  color: rgba(96, 165, 250, 0.55);
+}
+
 .item--done .item__tag-weight--exam {
   color: rgba(239, 68, 68, 0.55);
 }
 
 .item--done .item__tag--exam {
   color: rgba(239, 68, 68, 0.55);
+}
+
+.item--done .item__credits {
+  color: rgba(250, 204, 21, 0.55);
+}
+
+.item--done .item__kind-select {
+  opacity: 1;
+  color: var(--muted);
 }
 
 /* 内联编辑：标题输入、说明多行 */

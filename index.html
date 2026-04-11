@@ -32,24 +32,31 @@
     <main class="grid">
       <section class="panel" aria-labelledby="assignments-title">
         <div class="panel__head">
-          <h2 id="assignments-title">作业与考试</h2>
+          <h2 id="assignments-title">作业与小测</h2>
           <button type="button" class="btn-add" data-target="form-assignment" title="添加">+</button>
         </div>
         <form class="item-form" id="form-assignment">
-          <input type="text" name="title" placeholder="名称（必填）" required />
+          <label class="field-label" for="assign-course">课程 / 名称</label>
+          <select id="assign-course" name="course_id" class="assign-course-select">
+            <option value="">自定义名称…</option>
+          </select>
+          <div id="assign-custom-block" class="assign-custom-block">
+            <input type="text" name="title_custom" id="assign-title-custom" placeholder="cw/quiz名称（必填）" />
+            <label class="field-label" for="assign-custom-credits">学分（选填，仅自定义名称时）</label>
+            <input type="number" name="custom_credits" id="assign-custom-credits" min="0" max="99" step="0.5" placeholder="例：3" />
+          </div>
+          <p id="assign-course-label" class="assign-course-label is-hidden" aria-live="polite"></p>
           <label class="field-label" for="assign-week">第几周（选填，不填则按日期与顶部「当前第几周」锚点自动计算）</label>
           <input type="number" name="week" id="assign-week" min="0" max="40" placeholder="留空则根据日期自动" />
+
+          <label class="field-label" for="assign-kind">类型（选填，可随时在列表中修改）</label>
+          <select id="assign-kind" name="kind" class="assign-kind-select">
+            <option value="">无</option>
+            <option value="quiz">QUIZ</option>
+            <option value="assignment">assignment</option>
+            <option value="lab">lab</option>
+          </select>
           <textarea name="content" rows="2" placeholder="具体要求（选填）"></textarea>
-          <div class="kind-row" role="group" aria-label="类型">
-            <span class="field-label">类型（选填）</span>
-            <div class="kind-radios">
-              <label class="kind-radios__opt"><input type="radio" name="kind" value="" checked /> 无</label>
-              <label class="kind-radios__opt"><input type="radio" name="kind" value="quiz" /> quiz</label>
-              <label class="kind-radios__opt"><input type="radio" name="kind" value="assignment" /> assignment</label>
-              <label class="kind-radios__opt"><input type="radio" name="kind" value="lab" /> lab</label>
-              <label class="kind-radios__opt"><input type="radio" name="kind" value="exam" /> exam</label>
-            </div>
-          </div>
           <div class="assign-weight-row" id="assign-weight-row">
             <label class="field-label" for="assign-weight-pct">分数占比 %（选填）</label>
             <input type="number" name="weight_pct" id="assign-weight-pct" min="0" max="100" step="0.1" placeholder="例：20" />
@@ -62,11 +69,50 @@
         </form>
         <ul class="item-list" id="list-assignment"></ul>
       </section>
-      <aside class="panel panel--aside" aria-label="使用提示">
+      <aside class="panel panel--aside" aria-label="课程">
         <div class="panel__head">
-          <h2>提示</h2>
+          <h2>课程</h2>
+          <button type="button" class="btn-add" data-target="form-course" title="添加课程">+</button>
         </div>
-        <p class="muted">宽屏下为双栏布局：左侧管理作业与考试。点击「+」展开添加表单；双击标题、日期或占比可修改。数据仅存于本机浏览器。</p>
+        <form id="form-course" class="course-form item-form">
+          <label class="field-label" for="course-name">课程名称</label>
+          <input type="text" id="course-name" name="name" required maxlength="120" placeholder="例如：高等数学" />
+          <label class="field-label" for="course-credits">学分（选填）</label>
+          <input type="number" id="course-credits" name="credits" min="0" max="99" step="0.5" placeholder="例：4" />
+          <button type="submit" class="btn btn--primary btn--block">添加课程</button>
+        </form>
+        <ul class="course-list" id="list-courses" aria-label="已添加的课程"></ul>
+        <section class="panel-exams" aria-labelledby="exams-title">
+          <div class="panel__head">
+            <h2 id="exams-title">考试</h2>
+            <button type="button" class="btn-add" data-target="form-exam" title="添加考试">+</button>
+          </div>
+          <form id="form-exam" class="course-form item-form exam-form">
+            <label class="field-label" for="exam-course">课程</label>
+            <select id="exam-course" name="course_id" class="assign-course-select">
+              <option value="">自定义考试名称…</option>
+            </select>
+            <div id="exam-custom-block" class="assign-custom-block">
+              <input type="text" name="title_custom" id="exam-title-custom" placeholder="考试名称（必填）" />
+              <label class="field-label" for="exam-custom-credits">学分（选填）</label>
+              <input type="number" name="custom_credits" id="exam-custom-credits" min="0" max="99" step="0.5" placeholder="例：3" />
+            </div>
+            <p id="exam-course-label" class="assign-course-label is-hidden" aria-live="polite"></p>
+            <label class="field-label" for="exam-content">内容（选填）</label>
+            <textarea id="exam-content" name="content" rows="2" placeholder="说明、范围等"></textarea>
+            <label class="field-label" for="exam-weight-pct">分数占比 %（选填）</label>
+            <input type="number" name="weight_pct" id="exam-weight-pct" min="0" max="100" step="0.1" placeholder="例：40" />
+            <label class="field-label">类型</label>
+            <div class="exam-type-badge" aria-hidden="true"><span class="item__tag item__tag--exam">EXAM</span></div>
+            <label class="field-label" for="exam-due-date">日期（选填）</label>
+            <input type="date" name="due_date" id="exam-due-date" class="assign-due-date" />
+            <label class="time-toggle"><input type="checkbox" class="time-toggle__cb exam-time-cb" /> 指定具体时间</label>
+            <input type="time" name="due_time" class="due-input exam-due-time" />
+            <button type="submit" class="btn btn--primary btn--block">添加考试</button>
+          </form>
+          <ul class="item-list exam-item-list" id="list-exam" aria-label="考试列表"></ul>
+        </section>
+        <p class="muted course-hint">名称显示为白色，学分为黄色。课程会出现在「作业与考试」与「考试」的下拉里。数据仅存本机浏览器。</p>
       </aside>
     </main>
 

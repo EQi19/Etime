@@ -516,17 +516,9 @@ textarea {
   line-height: 1.2;
 }
 
-/* 各类型占比颜色与主标签一致 */
-.item__tag-weight--assignment {
-  color: #34d399;
-}
-
-.item__tag-weight--lab {
-  color: #60a5fa;
-}
-
-.item__tag-weight--quiz {
-  color: #f87171;
+/* 已填占比：非 exam 为白字；exam 与 EXAM 标签同色 */
+.item__tag-weight--plain {
+  color: #ffffff;
 }
 
 .item__tag-weight--exam {
@@ -538,6 +530,7 @@ textarea {
   opacity: 0.55;
   font-style: italic;
   font-size: 0.62rem;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 /* 双击编辑占比时的窄输入框 */
@@ -682,16 +675,8 @@ textarea {
   color: rgba(96, 165, 250, 0.55);
 }
 
-.item--done .item__tag-weight--assignment {
-  color: rgba(52, 211, 153, 0.55);
-}
-
-.item--done .item__tag-weight--lab {
-  color: rgba(96, 165, 250, 0.55);
-}
-
-.item--done .item__tag-weight--quiz {
-  color: rgba(248, 113, 113, 0.55);
+.item--done .item__tag-weight--plain {
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .item--done .item__tag-weight--exam {

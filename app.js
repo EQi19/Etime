@@ -183,8 +183,7 @@ function normalizeAssignment(item) {
     if (!Number.isFinite(week)) week = ASSIGNMENT_WEEK_UNKNOWN;
   }
 
-  let weightPct = normalizeWeightPct(item.weightPct);
-  if (!ASSIGNMENT_KINDS.has(kind)) weightPct = null;
+  const weightPct = normalizeWeightPct(item.weightPct);
 
   return {
     id: item.id,
@@ -317,40 +316,46 @@ function bindEditableWeight(el, storageKey, item, afterSave) {
   });
 }
 
+function appendAssignmentWeightSpan(col, item, storageKey) {
+  const k = item.kind;
+  const hasW = item.weightPct != null;
+  const wEl = document.createElement("span");
+  let cls = "item__tag-weight item__editable";
+  if (!hasW) cls += " item__tag-weight--empty";
+  else if (k === "exam") cls += " item__tag-weight--exam";
+  else cls += " item__tag-weight--plain";
+  wEl.className = cls;
+  wEl.textContent = hasW ? `${formatWeightPctDisplay(item.weightPct)}%` : "占比";
+  bindEditableWeight(wEl, storageKey, item, renderAllLists);
+  col.appendChild(wEl);
+}
+
 function appendAssignmentKindColumn(head, item, storageKey) {
   const k = item.kind;
-  if (!k || !ASSIGNMENT_KINDS.has(k)) return;
+  const hasKind = k && ASSIGNMENT_KINDS.has(k);
 
   const col = document.createElement("div");
   col.className = "item__tag-col";
 
-  const tag = document.createElement("span");
-  if (k === "quiz") {
-    tag.className = "item__tag item__tag--quiz";
-    tag.textContent = "QUIZ";
-  } else if (k === "exam") {
-    tag.className = "item__tag item__tag--exam";
-    tag.textContent = "EXAM";
-  } else if (k === "assignment") {
-    tag.className = "item__tag item__tag--assignment";
-    tag.textContent = "assignment";
-  } else {
-    tag.className = "item__tag item__tag--lab";
-    tag.textContent = "lab";
-  }
-  col.appendChild(tag);
-
-  if (ASSIGNMENT_KINDS.has(k)) {
-    const hasW = item.weightPct != null;
-    const wEl = document.createElement("span");
-    wEl.className = hasW
-      ? `item__tag-weight item__tag-weight--${k} item__editable`
-      : `item__tag-weight item__tag-weight--${k} item__tag-weight--empty item__editable`;
-    wEl.textContent = hasW ? `${formatWeightPctDisplay(item.weightPct)}%` : "占比";
-    bindEditableWeight(wEl, storageKey, item, renderAllLists);
-    col.appendChild(wEl);
+  if (hasKind) {
+    const tag = document.createElement("span");
+    if (k === "quiz") {
+      tag.className = "item__tag item__tag--quiz";
+      tag.textContent = "QUIZ";
+    } else if (k === "exam") {
+      tag.className = "item__tag item__tag--exam";
+      tag.textContent = "EXAM";
+    } else if (k === "assignment") {
+      tag.className = "item__tag item__tag--assignment";
+      tag.textContent = "assignment";
+    } else {
+      tag.className = "item__tag item__tag--lab";
+      tag.textContent = "lab";
+    }
+    col.appendChild(tag);
   }
 
+  appendAssignmentWeightSpan(col, item, storageKey);
   head.appendChild(col);
 }
 
@@ -526,22 +531,8 @@ function bindAssignmentForm() {
   if (!form) return;
   const timeCb = form.querySelector(".assign-time-cb");
   const dueTimeInput = form.querySelector(".assign-due-time");
-  const weightRow = document.getElementById("assign-weight-row");
   const weightInput = form.querySelector('[name="weight_pct"]');
   if (!timeCb || !dueTimeInput) return;
-
-  function syncAssignWeightRow() {
-    const checked = form.querySelector('input[name="kind"]:checked');
-    const v = checked ? checked.value : "";
-    const show = ASSIGNMENT_KINDS.has(v);
-    if (weightRow) weightRow.classList.toggle("is-hidden", !show);
-    if (!show && weightInput) weightInput.value = "";
-  }
-
-  form.querySelectorAll('input[name="kind"]').forEach((r) => {
-    r.addEventListener("change", syncAssignWeightRow);
-  });
-  syncAssignWeightRow();
 
   timeCb.addEventListener("change", () => {
     if (timeCb.checked) {
@@ -571,10 +562,7 @@ function bindAssignmentForm() {
       dueTime = String(fd.get("due_time") || "").trim();
     }
 
-    let weightPct = null;
-    if (ASSIGNMENT_KINDS.has(kind)) {
-      weightPct = normalizeWeightPct(fd.get("weight_pct"));
-    }
+    const weightPct = normalizeWeightPct(fd.get("weight_pct"));
 
     const clean = { id: uid(), title, week };
     if (content) clean.content = content;
@@ -589,7 +577,6 @@ function bindAssignmentForm() {
     form.reset();
     timeCb.checked = false;
     dueTimeInput.classList.remove("show");
-    syncAssignWeightRow();
     form.classList.remove("visible");
     const btn = document.querySelector('.btn-add[data-target="form-assignment"]');
     if (btn) btn.classList.remove("open");

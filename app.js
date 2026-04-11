@@ -665,8 +665,15 @@ function bindEditableContent(el, storageKey, item, afterSave, opts = {}) {
   });
 }
 
-function bindEditableAssignmentMeta(el, storageKey, item, afterSave) {
-  el.title = "双击修改日期与时间（失焦自动保存）";
+function isCoarsePointer() {
+  return typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+}
+
+/**
+ * 桌面端：失焦到编辑器外则保存。手机 Safari 在关闭原生日期面板时会触发 blur 且 relatedTarget 为空，
+ * 导致立刻保存并卸载编辑器，用户来不及点「时间」——触摸设备改为显式「完成 / 取消」。
+ */
+function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
   el.addEventListener("dblclick", (e) => {
     e.preventDefault();
     const wrap = document.createElement("div");
@@ -674,121 +681,124 @@ function bindEditableAssignmentMeta(el, storageKey, item, afterSave) {
     wrap.tabIndex = -1;
     const dateIn = document.createElement("input");
     dateIn.type = "date";
+    dateIn.className = "item__meta-edit__input item__meta-edit__input--date";
     dateIn.value = item.dueDate || "";
     const timeIn = document.createElement("input");
     timeIn.type = "time";
+    timeIn.className = "item__meta-edit__input item__meta-edit__input--time";
     timeIn.value = item.dueTime || "";
     const row = document.createElement("div");
     row.className = "item__meta-edit__row";
     row.appendChild(dateIn);
     row.appendChild(timeIn);
     wrap.appendChild(row);
+
+    const coarse = isCoarsePointer();
+    let btnCancel = null;
+    let btnDone = null;
+    if (coarse) {
+      const hint = document.createElement("p");
+      hint.className = "item__meta-edit__hint";
+      hint.textContent = "先选日期，再选时间，最后点「完成」保存。";
+      wrap.appendChild(hint);
+      const actions = document.createElement("div");
+      actions.className = "item__meta-edit__actions";
+      btnCancel = document.createElement("button");
+      btnCancel.type = "button";
+      btnCancel.className = "btn btn--ghost item__meta-edit__btn";
+      btnCancel.textContent = "取消";
+      btnDone = document.createElement("button");
+      btnDone.type = "button";
+      btnDone.className = "btn btn--primary item__meta-edit__btn";
+      btnDone.textContent = "完成";
+      actions.appendChild(btnCancel);
+      actions.appendChild(btnDone);
+      wrap.appendChild(actions);
+    }
+
     el.replaceWith(wrap);
-    dateIn.focus();
 
     let cancelled = false;
     let committed = false;
+
     const commit = () => {
       if (cancelled || committed) return;
       committed = true;
       const d = String(dateIn.value || "").trim();
       const t = String(timeIn.value || "").trim();
-      const patch = {};
-      if (d) {
-        patch.dueDate = d;
-        patch.dueTime = t || null;
-        patch.week = resolveAssignmentWeek(null, d);
-      } else {
-        patch.dueDate = null;
-        patch.dueTime = null;
-      }
+      const patch = buildPatch(d, t);
       patchListItem(storageKey, item.id, patch);
       afterSave();
     };
 
-    wrap.addEventListener("focusout", (ev) => {
-      if (cancelled || committed) return;
-      if (wrap.contains(ev.relatedTarget)) return;
-      commit();
-    });
+    const cancelEdit = () => {
+      if (committed) return;
+      cancelled = true;
+      afterSave();
+    };
+
+    if (coarse) {
+      btnCancel.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        cancelEdit();
+      });
+      btnDone.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        commit();
+      });
+    } else {
+      wrap.addEventListener("focusout", (ev) => {
+        if (cancelled || committed) return;
+        if (wrap.contains(ev.relatedTarget)) return;
+        commit();
+      });
+    }
 
     wrap.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") {
         ev.preventDefault();
-        cancelled = true;
-        if (document.activeElement && wrap.contains(document.activeElement)) {
-          (document.activeElement).blur();
-        }
-        afterSave();
+        cancelEdit();
+        return;
       }
       if (ev.key === "Enter" && (ev.target === dateIn || ev.target === timeIn)) {
         ev.preventDefault();
-        (ev.target).blur();
+        if (coarse) commit();
+        else (ev.target).blur();
       }
     });
+
+    dateIn.focus();
+  });
+}
+
+function bindEditableAssignmentMeta(el, storageKey, item, afterSave) {
+  el.title = "双击修改日期与时间（电脑：点空白保存；手机：点完成保存）";
+  mountDateTimeMetaEditor(el, storageKey, item, afterSave, (d, t) => {
+    const patch = {};
+    if (d) {
+      patch.dueDate = d;
+      patch.dueTime = t || null;
+      patch.week = resolveAssignmentWeek(null, d);
+    } else {
+      patch.dueDate = null;
+      patch.dueTime = null;
+    }
+    return patch;
   });
 }
 
 function bindEditableExamMeta(el, storageKey, item, afterSave) {
-  el.title = "双击修改日期与时间（不关联教学周）";
-  el.addEventListener("dblclick", (e) => {
-    e.preventDefault();
-    const wrap = document.createElement("div");
-    wrap.className = "item__meta-edit";
-    wrap.tabIndex = -1;
-    const dateIn = document.createElement("input");
-    dateIn.type = "date";
-    dateIn.value = item.dueDate || "";
-    const timeIn = document.createElement("input");
-    timeIn.type = "time";
-    timeIn.value = item.dueTime || "";
-    const row = document.createElement("div");
-    row.className = "item__meta-edit__row";
-    row.appendChild(dateIn);
-    row.appendChild(timeIn);
-    wrap.appendChild(row);
-    el.replaceWith(wrap);
-    dateIn.focus();
-
-    let cancelled = false;
-    let committed = false;
-    const commit = () => {
-      if (cancelled || committed) return;
-      committed = true;
-      const d = String(dateIn.value || "").trim();
-      const t = String(timeIn.value || "").trim();
-      const patch = {};
-      if (d) {
-        patch.dueDate = d;
-        patch.dueTime = t || null;
-      } else {
-        patch.dueDate = null;
-        patch.dueTime = null;
-      }
-      patchListItem(storageKey, item.id, patch);
-      afterSave();
-    };
-
-    wrap.addEventListener("focusout", (ev) => {
-      if (cancelled || committed) return;
-      if (wrap.contains(ev.relatedTarget)) return;
-      commit();
-    });
-
-    wrap.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        cancelled = true;
-        if (document.activeElement && wrap.contains(document.activeElement)) {
-          (document.activeElement).blur();
-        }
-        afterSave();
-      }
-      if (ev.key === "Enter" && (ev.target === dateIn || ev.target === timeIn)) {
-        ev.preventDefault();
-        (ev.target).blur();
-      }
-    });
+  el.title = "双击修改日期与时间（电脑：点空白保存；手机：点完成保存）";
+  mountDateTimeMetaEditor(el, storageKey, item, afterSave, (d, t) => {
+    const patch = {};
+    if (d) {
+      patch.dueDate = d;
+      patch.dueTime = t || null;
+    } else {
+      patch.dueDate = null;
+      patch.dueTime = null;
+    }
+    return patch;
   });
 }
 

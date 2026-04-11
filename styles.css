@@ -968,6 +968,52 @@ textarea {
   gap: 0.4rem;
 }
 
+.item__meta-edit__input {
+  font: inherit;
+  font-size: 0.88rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  padding: 0.35rem 0.5rem;
+}
+
+/* 触摸设备：日期、时间上下排列，避免时间被挤到视野外 */
+@media (pointer: coarse) {
+  .item__meta-edit__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .item__meta-edit__input--date,
+  .item__meta-edit__input--time {
+    width: 100%;
+    min-height: 2.85rem;
+    box-sizing: border-box;
+  }
+}
+
+.item__meta-edit__hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.item__meta-edit__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.item__meta-edit__btn {
+  flex-shrink: 0;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.85rem;
+}
+
 /* =============================================================================
    页脚
    ============================================================================= */

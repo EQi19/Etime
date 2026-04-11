@@ -752,6 +752,9 @@ function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
     /* —— 触摸：两步向导 —— */
     let step = 1;
     let dateValue = "";
+    /** 第二步：用户点了「无时间」则为 true；选了时间则为 false，并用 lastPickedTime 兜底（避免 iOS 点「完成」时 input 已失焦被读成空） */
+    let explicitNoTime = false;
+    let lastPickedTime = "";
 
     const step1 = document.createElement("div");
     step1.className = "item__meta-edit__step";
@@ -813,7 +816,7 @@ function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
         btnStep1Done.classList.remove("is-hidden");
       } else {
         hint.textContent =
-          "第 2 步：选好时间后须再点「完成」才保存；不要时间可先点「无时间」，再点「完成」。";
+          "第 2 步：已选具体时间则点「完成」保存；不要时间请点「无时间」后再点「完成」。";
         dateSummary.textContent = `日期：${formatMetaDateCN(dateValue)}`;
         step1.classList.add("is-hidden");
         step2.classList.remove("is-hidden");
@@ -843,6 +846,9 @@ function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
         return;
       }
       step = 2;
+      explicitNoTime = false;
+      lastPickedTime = String(timeIn.value || "").trim();
+      btnNoTime.classList.remove("item__meta-edit__opt--active");
       syncStepUI();
       setTimeout(() => {
         try {
@@ -855,23 +861,42 @@ function mountDateTimeMetaEditor(el, storageKey, item, afterSave, buildPatch) {
 
     btnNoTime.addEventListener("click", (ev) => {
       ev.preventDefault();
+      explicitNoTime = true;
+      lastPickedTime = "";
       timeIn.value = "";
-      hint.textContent = "已设为无具体时间，请再点「完成」保存。";
+      btnNoTime.classList.add("item__meta-edit__opt--active");
+      hint.textContent = "已选择「无时间」，请再点「完成」保存。";
     });
+
+    function commitStep2Time() {
+      let tOut;
+      if (explicitNoTime) {
+        tOut = "";
+      } else {
+        tOut = String(timeIn.value || "").trim() || lastPickedTime;
+      }
+      commitFinal(dateValue, tOut);
+    }
 
     btnStep2Done.addEventListener("click", (ev) => {
       ev.preventDefault();
-      const t = String(timeIn.value || "").trim();
-      commitFinal(dateValue, t);
+      /* 再等两帧，让部分移动浏览器先把 time 控件的值写回 input */
+      requestAnimationFrame(() => {
+        requestAnimationFrame(commitStep2Time);
+      });
     });
 
-    timeIn.addEventListener("input", () => {
+    function onTimeFieldChanged() {
       if (step !== 2 || cancelled || committed) return;
-      if (timeIn.value) {
-        hint.textContent =
-          "第 2 步：选好时间后须再点「完成」才保存；不要时间可先点「无时间」，再点「完成」。";
-      }
-    });
+      explicitNoTime = false;
+      lastPickedTime = String(timeIn.value || "").trim();
+      btnNoTime.classList.remove("item__meta-edit__opt--active");
+      hint.textContent =
+        "第 2 步：已选具体时间则点「完成」保存；不要时间请点「无时间」后再点「完成」。";
+    }
+
+    timeIn.addEventListener("input", onTimeFieldChanged);
+    timeIn.addEventListener("change", onTimeFieldChanged);
 
     wrap.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") {

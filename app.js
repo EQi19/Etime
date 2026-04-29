@@ -25,6 +25,191 @@ function saveJSON(key, val) {
   localStorage.setItem(key, JSON.stringify(val));
 }
 
+function parseStorageValue(raw) {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+}
+
+function serializeStorageValue(value) {
+  if (typeof value === "string") return value;
+  return JSON.stringify(value);
+}
+
+function snapshotLocalStorage() {
+  const snapshot = {};
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (!key) continue;
+    const raw = localStorage.getItem(key);
+    if (raw == null) continue;
+    snapshot[key] = parseStorageValue(raw);
+  }
+  return snapshot;
+}
+
+function restoreLocalStorageFromObject(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("导入内容必须是 JSON 对象");
+  }
+  localStorage.clear();
+  Object.keys(data).forEach((key) => {
+    localStorage.setItem(key, serializeStorageValue(data[key]));
+  });
+}
+
+let dataDialogsBound = false;
+
+async function showBackupDialog(text) {
+  const dialog = document.getElementById("backup-dialog");
+  const form = document.getElementById("backup-dialog-form");
+  const input = document.getElementById("backup-dialog-input");
+  const cancelBtn = document.getElementById("backup-dialog-cancel");
+  if (!dialog || !form || !input || !cancelBtn) return;
+
+  input.value = text;
+  dialog.showModal();
+  input.focus();
+  input.select();
+
+  await new Promise((resolve) => {
+    const cleanup = () => {
+      dialog.removeEventListener("close", onClose);
+      form.removeEventListener("submit", onSubmit);
+      cancelBtn.removeEventListener("click", onCancel);
+      resolve();
+    };
+
+    const onClose = () => cleanup();
+
+    const onSubmit = async (ev) => {
+      ev.preventDefault();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        input.focus();
+        input.select();
+        return;
+      }
+      dialog.close("copied");
+    };
+
+    const onCancel = () => {
+      dialog.close("cancel");
+    };
+
+    dialog.addEventListener("close", onClose);
+    form.addEventListener("submit", onSubmit);
+    cancelBtn.addEventListener("click", onCancel);
+  });
+}
+
+async function showImportDialog() {
+  const dialog = document.getElementById("import-dialog");
+  const form = document.getElementById("import-dialog-form");
+  const input = document.getElementById("import-dialog-input");
+  const cancelBtn = document.getElementById("import-dialog-cancel");
+  if (!dialog || !form || !input || !cancelBtn) return;
+
+  input.value = "";
+  dialog.showModal();
+  input.focus();
+  input.select();
+
+  await new Promise((resolve) => {
+    const cleanup = () => {
+      dialog.removeEventListener("close", onClose);
+      form.removeEventListener("submit", onSubmit);
+      cancelBtn.removeEventListener("click", onCancel);
+      resolve();
+    };
+
+    const onClose = () => cleanup();
+
+    const onSubmit = (ev) => {
+      ev.preventDefault();
+      const raw = String(input.value || "").trim();
+      if (!raw) return;
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        input.focus();
+        input.select();
+        return;
+      }
+      try {
+        restoreLocalStorageFromObject(parsed);
+      } catch {
+        input.focus();
+        input.select();
+        return;
+      }
+      dialog.close("imported");
+      syncWeekRowVisibility();
+      tickClock();
+      renderAllLists();
+    };
+
+    const onCancel = () => {
+      dialog.close("cancel");
+    };
+
+    dialog.addEventListener("close", onClose);
+    form.addEventListener("submit", onSubmit);
+    cancelBtn.addEventListener("click", onCancel);
+  });
+}
+
+function bindDataMenu() {
+  if (dataDialogsBound) return;
+
+  const menuBtn = document.getElementById("data-menu-btn");
+  const menu = document.getElementById("data-menu");
+  const backupItem = document.getElementById("data-backup");
+  const importItem = document.getElementById("data-import");
+  if (!menuBtn || !menu || !backupItem || !importItem) return;
+
+  const openMenu = () => {
+    menu.classList.add("is-open");
+    menuBtn.setAttribute("aria-expanded", "true");
+  };
+
+  const closeMenu = () => {
+    menu.classList.remove("is-open");
+    menuBtn.setAttribute("aria-expanded", "false");
+  };
+
+  menuBtn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (menu.classList.contains("is-open")) closeMenu();
+    else openMenu();
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (!menu.contains(ev.target) && ev.target !== menuBtn) closeMenu();
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") closeMenu();
+  });
+
+  backupItem.addEventListener("click", async () => {
+    closeMenu();
+    const text = JSON.stringify(snapshotLocalStorage());
+    await showBackupDialog(text);
+  });
+
+  importItem.addEventListener("click", async () => {
+    closeMenu();
+    await showImportDialog();
+  });
+
+  dataDialogsBound = true;
+}
+
 function uid() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
 }
@@ -1517,6 +1702,7 @@ function initWeekInput() {
 
 function boot() {
   migrateCoursesIds();
+  bindDataMenu();
   initWeekInput();
   bindFormToggles();
   bindCourseForm();

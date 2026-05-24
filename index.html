@@ -16,16 +16,25 @@
         <span id="clock-time" class="mono">--:--:--</span>
         <span id="clock-date" class="hero__date">Loading…</span>
       </div>
-      <div class="hero__week">
-        <div class="week-set-row" id="week-set-row">
-          <label class="field-label" for="week-input">当前第几周</label>
-          <input type="number" id="week-input" min="0" max="30" placeholder="11" />
-          <button type="button" class="btn btn--ghost" id="week-save">设定</button>
+      <div class="hero__controls">
+        <div class="hero__data-menu-wrap">
+          <button type="button" class="hero__data-menu-btn" id="data-menu-btn" title="打开数据菜单" aria-label="打开数据菜单" aria-haspopup="menu" aria-expanded="false">⋯</button>
+          <div class="hero__data-menu" id="data-menu" role="menu" aria-labelledby="data-menu-btn">
+            <button type="button" class="hero__data-menu-item" id="data-backup" role="menuitem">备份</button>
+            <button type="button" class="hero__data-menu-item" id="data-import" role="menuitem">导入</button>
+          </div>
         </div>
-        <p class="hero__week-badge">
-          <strong id="school-week">第 ? 周</strong>
-          <button type="button" class="btn-edit" id="week-edit" title="修改周数">✎</button>
-        </p>
+        <div class="hero__week">
+          <div class="week-set-row" id="week-set-row">
+            <label class="field-label" for="week-input">当前第几周</label>
+            <input type="number" id="week-input" min="0" max="30" placeholder="11" />
+            <button type="button" class="btn btn--ghost" id="week-save">设定</button>
+          </div>
+          <p class="hero__week-badge">
+            <strong id="school-week">第 ? 周</strong>
+            <button type="button" class="btn-edit" id="week-edit" title="修改周数">✎</button>
+          </p>
+        </div>
       </div>
     </header>
 
@@ -98,6 +107,8 @@
               <input type="number" name="custom_credits" id="exam-custom-credits" min="0" max="99" step="0.5" placeholder="例：3" />
             </div>
             <p id="exam-course-label" class="assign-course-label is-hidden" aria-live="polite"></p>
+            <label class="field-label" for="exam-week">第几周（选填，不填则按日期与顶部「当前第几周」锚点自动计算）</label>
+            <input type="number" name="week" id="exam-week" min="0" max="40" placeholder="留空则根据日期自动" />
             <label class="field-label" for="exam-content">内容（选填）</label>
             <textarea id="exam-content" name="content" rows="2" placeholder="说明、范围等"></textarea>
             <label class="field-label" for="exam-weight-pct">分数占比 %（选填）</label>
@@ -120,6 +131,29 @@
       数据保存在本机浏览器（localStorage）。换浏览器或清除站点数据会丢失，重要内容请自行备份。
     </footer>
   </div>
+
+  <dialog id="backup-dialog" class="data-dialog">
+    <form method="dialog" class="data-dialog__form" id="backup-dialog-form">
+      <p class="data-dialog__passage">请将序列化结果复制并保存到本地</p>
+      <input type="text" id="backup-dialog-input" class="data-dialog__input mono" readonly />
+      <div class="data-dialog__actions">
+        <button type="submit" class="btn btn--primary" id="backup-dialog-copy">复制</button>
+        <button type="button" class="btn btn--ghost" id="backup-dialog-cancel">取消</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" class="data-dialog">
+    <form method="dialog" class="data-dialog__form" id="import-dialog-form">
+      <p class="data-dialog__passage">请将备份JSON粘贴到文本框中，点击确定以应用</p>
+      <input type="text" id="import-dialog-input" class="data-dialog__input mono" placeholder='{"eqtime_courses":[]}' />
+      <div class="data-dialog__actions">
+        <button type="submit" class="btn btn--primary" id="import-dialog-confirm">确定</button>
+        <button type="button" class="btn btn--ghost" id="import-dialog-cancel">取消</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="app.js"></script>
 </body>
 </html>

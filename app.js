@@ -321,7 +321,7 @@ function assignmentWeekHeading(week) {
   return week === ASSIGNMENT_WEEK_UNKNOWN ? "未指定周次（请设定顶部当前周或填写日期）" : `第 ${week} 周`;
 }
 
-/** 考试列表用：不体现教学周，日期带「年月」 */
+/** 考试列表用：日期带「年月」 */
 function formatExamDueMeta(dueDate, dueTime) {
   if (!dueDate) return "";
   const [y, mo, da] = dueDate.split("-").map(Number);
@@ -335,23 +335,6 @@ function formatExamDueMeta(dueDate, dueTime) {
   return dueTime
     ? `${y}年${mo}月${da}日 ${dueTime} 星期${wd}`
     : `${y}年${mo}月${da}日 星期${wd}`;
-}
-
-function examMonthKey(dueDateStr) {
-  const dueDate = String(dueDateStr || "").trim();
-  if (!dueDate) return "";
-  const [y, mo] = dueDate.split("-").map(Number);
-  if (!Number.isFinite(y) || !Number.isFinite(mo)) return "";
-  return `${y}-${pad2(mo)}`;
-}
-
-function examMonthLabel(key) {
-  if (!key) return "未指定日期的考试";
-  const [ys, ms] = key.split("-");
-  const y = parseInt(ys, 10);
-  const m = parseInt(ms, 10);
-  if (!Number.isFinite(y) || !Number.isFinite(m)) return "未指定日期的考试";
-  return `${y}年${m}月`;
 }
 
 function normalizeWeightPct(raw) {
@@ -533,6 +516,21 @@ function normalizeExam(item) {
 
   if (!dueDate) dueTime = null;
 
+  let week;
+  if (dueDate) {
+    const [y, mo, da] = dueDate.split("-").map(Number);
+    const d = new Date(y, mo - 1, da, 12, 0, 0, 0);
+    if (Number.isNaN(d.getTime())) {
+      week = ASSIGNMENT_WEEK_UNKNOWN;
+    } else {
+      const w = getWeekForDate(d);
+      week = w !== null ? w : ASSIGNMENT_WEEK_UNKNOWN;
+    }
+  } else {
+    week = parseInt(item.week, 10);
+    if (!Number.isFinite(week)) week = ASSIGNMENT_WEEK_UNKNOWN;
+  }
+
   const weightPct = normalizeWeightPct(item.weightPct);
   const courseId = item.courseId ? String(item.courseId).trim() : "";
   const credits = normalizeCredits(item.credits);
@@ -541,6 +539,7 @@ function normalizeExam(item) {
     id: item.id,
     title: item.title || "",
     content: item.content || "",
+    week,
     dueDate,
     dueTime,
     weightPct,
@@ -599,9 +598,7 @@ function compareAssignments(a, b) {
 }
 
 function compareExams(a, b) {
-  const ka = examMonthKey(a.dueDate) || "\uffff";
-  const kb = examMonthKey(b.dueDate) || "\uffff";
-  if (ka !== kb) return ka.localeCompare(kb);
+  if (a.week !== b.week) return a.week - b.week;
   const [da, ta] = assignmentSortKey(a);
   const [db, tb] = assignmentSortKey(b);
   if (da !== db) return da - db;
@@ -1128,6 +1125,7 @@ function bindEditableExamMeta(el, storageKey, item, afterSave) {
     if (d) {
       patch.dueDate = d;
       patch.dueTime = t || null;
+      patch.week = resolveAssignmentWeek(null, d);
     } else {
       patch.dueDate = null;
       patch.dueTime = null;
@@ -1231,16 +1229,14 @@ function renderExamList() {
   const raw = loadJSON(storageKey, []);
   const items = raw.map(normalizeExam).sort(compareExams);
 
-  let lastMonthKey = null;
+  let lastWeek = null;
   items.forEach((item) => {
-    const mk = examMonthKey(item.dueDate);
-    const headingKey = mk || "__none__";
-    if (headingKey !== lastMonthKey) {
-      lastMonthKey = headingKey;
-      const mh = document.createElement("li");
-      mh.className = "month-heading";
-      mh.textContent = examMonthLabel(mk);
-      ul.appendChild(mh);
+    if (item.week !== lastWeek) {
+      lastWeek = item.week;
+      const wh = document.createElement("li");
+      wh.className = "week-heading";
+      wh.textContent = assignmentWeekHeading(item.week);
+      ul.appendChild(wh);
     }
 
     const li = document.createElement("li");
@@ -1627,6 +1623,9 @@ function bindExamForm() {
     }
 
     const dueDate = String(fd.get("due_date") || "").trim();
+    const weekField = fd.get("week");
+    clean.week = resolveAssignmentWeek(weekField, dueDate);
+
     const content = String(fd.get("content") || "").trim();
     let dueTime = "";
     if (dueDate && timeCb.checked) {
